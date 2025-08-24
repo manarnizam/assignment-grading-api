@@ -1,0 +1,75 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  assignments    Assignment[]    @relation("TeacherAssignments")
+  submissions    Submission[]    @relation("StudentSubmissions")
+  gradedSubmissions Submission[] @relation("TeacherGradedSubmissions")
+
+  @@map("users")
+}
+
+model Assignment {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  teacherId   String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  teacher     User         @relation("TeacherAssignments", fields: [teacherId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@index([teacherId])
+  @@index([dueDate])
+  @@index([isActive])
+  @@map("assignments")
+}
+
+model Submission {
+  id           String    @id @default(cuid())
+  assignmentId String
+  studentId    String
+  text         String?
+  filePath     String?
+  fileName     String?
+  fileSize     Int?
+  mimeType     String?
+  submittedAt  DateTime  @default(now())
+  
+  grade        Int?
+  feedback     String?
+  reviewed     Boolean   @default(false)
+  reviewedAt   DateTime?
+  gradedById   String?
+  
+  version      Int       @default(1)
+  isLate       Boolean   @default(false)
+
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      User       @relation("StudentSubmissions", fields: [studentId], references: [id], onDelete: Cascade)
+  gradedBy     User?      @relation("TeacherGradedSubmissions", fields: [gradedById], references: [id])
+
+  @@unique([assignmentId, studentId], name: "unique_student_assignment")
+  @@index([studentId])
+  @@index([assignmentId])
+  @@index([reviewed])
+  @@index([submittedAt])
+  @@map("submissions")
+} 
